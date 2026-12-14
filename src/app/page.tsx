@@ -32,6 +32,7 @@ import { CostForm } from '@/components/forms/CostForm';
 import { InvoiceForm } from '@/components/forms/InvoiceForm';
 import { IssueForm } from '@/components/forms/IssueForm';
 import { UserForm } from '@/components/forms/UserForm';
+import { AccountForm } from '@/components/forms/AccountForm';
 
 const loadData = () => api<ClientData>('/api/data');
 
@@ -95,14 +96,12 @@ export default function HomePage() {
     return ok;
   };
 
+  // full server-side backup (same format as the daily copies, usable for restore)
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `translogix_${today()}.json`;
+    a.href = '/api/backup';
+    a.download = '';
     a.click();
-    URL.revokeObjectURL(url);
   };
 
   const close = useCallback(() => setModal(null), []);
@@ -132,6 +131,7 @@ export default function HomePage() {
       <>
         <DriverPanel data={db} open={setModal} onChanged={refresh} onLogout={logout} />
         {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+        {modal?.kind === 'account' && <AccountForm data={db} onClose={close} onSaved={saved} />}
         <Toaster />
       </>
     );
@@ -150,6 +150,7 @@ export default function HomePage() {
         userName={db.me.name}
         onExportData={exportData}
         onLogout={logout}
+        onAccount={() => setModal({ kind: 'account' })}
         onSearch={() => setSearchOpen(true)}
       />
 
@@ -190,6 +191,7 @@ export default function HomePage() {
       {modal?.kind === 'client' && <ClientForm client={modal.item} onClose={close} onSaved={saved} />}
       {modal?.kind === 'invoice' && <InvoiceForm data={db} order={modal.order} onClose={close} onSaved={saved} />}
       {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'account' && <AccountForm data={db} onClose={close} onSaved={saved} />}
       {modal?.kind === 'user' && <UserForm user={modal.item} data={db} onClose={close} onSaved={saved} />}
       {searchOpen && <GlobalSearch data={db} open={setModal} onClose={() => setSearchOpen(false)} />}
       <Toaster />

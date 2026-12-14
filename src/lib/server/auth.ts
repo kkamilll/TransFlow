@@ -118,8 +118,9 @@ export function cookieOptions(req: { headers: Headers; nextUrl: URL }) {
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
-const PER_CLIENT = 5; // failed attempts per client IP
-const GLOBAL = 50; // all clients together — caps guessing even if IPs are spoofed/rotated
+const PER_CLIENT = 10; // attempts per client IP
+const GLOBAL = 300; // all clients together — caps guessing even if IPs are spoofed/rotated
+const PER_ACCOUNT = 10; // password / code checks inside the app (password change, 2FA)
 
 function hit(key: string, max: number, now: number) {
   const entry = attempts.get(key);
@@ -151,3 +152,9 @@ export function rateLimit(key: string): { ok: boolean; retryAfter: number } {
 }
 
 export const resetRateLimit = (key: string) => attempts.delete(key);
+
+/** Limit for password / code checks made by a logged-in user (password change, 2FA settings). */
+export function accountRateLimit(userId: string) {
+  const r = hit(`acct:${userId}`, PER_ACCOUNT, Date.now());
+  return r.ok ? null : `Zbyt wiele prób. Spróbuj ponownie za ${Math.ceil(r.retryAfter / 60)} min.`;
+}

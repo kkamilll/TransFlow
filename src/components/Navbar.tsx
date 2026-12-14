@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  UserCog,
   Search,
   Sun,
   Menu,
@@ -49,6 +50,7 @@ interface NavbarProps {
   userName: string;
   onExportData: () => void;
   onLogout: () => void;
+  onAccount: () => void;
   onSearch: () => void;
 }
 
@@ -97,7 +99,7 @@ function NavList({ activeTab, onSelect, badges, isOwner }: { activeTab: ActiveTa
   );
 }
 
-export function Navbar({ activeTab, setActiveTab, urgentCount, badges, isOwner, userName, onExportData, onLogout, onSearch }: NavbarProps) {
+export function Navbar({ activeTab, setActiveTab, urgentCount, badges, isOwner, userName, onExportData, onLogout, onAccount, onSearch }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const dark = useIsDark();
 
@@ -111,6 +113,10 @@ export function Navbar({ activeTab, setActiveTab, urgentCount, badges, isOwner, 
   const footer = (
     <div className="space-y-0.5 border-t border-white/10 pt-3">
       <div className="truncate px-3 pb-1 text-[11px] text-side-500">Zalogowano: {userName}</div>
+      <button onClick={() => { setOpen(false); onAccount(); }} className={footerBtn}>
+        <UserCog className="h-4 w-4" />
+        Moje konto
+      </button>
       <button onClick={toggleTheme} className={footerBtn}>
         {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         {dark ? 'Tryb jasny' : 'Tryb ciemny'}

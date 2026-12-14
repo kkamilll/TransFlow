@@ -13,6 +13,7 @@ export type ModalState =
   | { kind: 'issue'; vehicleId?: string }
   | { kind: 'user'; item?: PublicUser }
   | { kind: 'renew'; item: DeadlineItem }
+  | { kind: 'account' }
   | null;
 
 export type Resource = 'vehicles' | 'trailers' | 'drivers' | 'orders' | 'services' | 'costs' | 'clients' | 'invoices' | 'issues' | 'users';

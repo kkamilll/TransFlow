@@ -57,6 +57,10 @@ export const PUT = route(async (req, me) => {
       active: input.active,
     });
     if (passwordHash) u.passwordHash = passwordHash;
+    if (input.resetTwoFactor && u.totpSecret) {
+      u.totpSecret = undefined;
+      u.totpLastStep = undefined;
+    }
     if (revoke) u.tokenVersion++;
     return publicUser(u);
   });

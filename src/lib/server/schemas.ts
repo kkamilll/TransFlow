@@ -207,6 +207,8 @@ export const userSchema = z.object({
   driverId: optId,
   active: z.boolean().default(true),
   password: z.union([z.literal(''), newPassword]).optional(),
+  /** owner turns off a user's two-step login (lost phone) */
+  resetTwoFactor: z.boolean().optional(),
 });
 
 export const settingsSchema = z.object({
@@ -253,10 +255,21 @@ export const renewSchema = z.discriminatedUnion('targetType', [
   z.object({ targetType: z.literal('driver'), deadlineType: z.enum(driverDeadlines), ...renewBase }),
 ]);
 
+const totpCode = z.string().trim().regex(/^\d{6}$/, 'kod ma 6 cyfr');
+
 export const loginSchema = z.object({
   login: z.string().trim().toLowerCase().min(1).max(40).default('admin'),
   password: z.string().min(1).max(200),
+  code: z.union([z.literal(''), totpCode]).optional(),
 });
+
+/** "My account": own password and two-step login. */
+export const accountSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('password'), current: z.string().min(1, 'Pole wymagane').max(200), password: newPassword }),
+  z.object({ action: z.literal('totp-setup') }),
+  z.object({ action: z.literal('totp-enable'), secret: z.string().regex(/^[A-Z2-7]{32}$/), code: totpCode }),
+  z.object({ action: z.literal('totp-disable'), current: z.string().min(1, 'Pole wymagane').max(200), code: totpCode }),
+]);
 
 const fieldLabels: Record<string, string> = {
   registration: 'Nr rejestracyjny', brand: 'Marka', model: 'Model', year: 'Rok', type: 'Typ', vin: 'VIN', mileage: 'Przebieg',
@@ -265,7 +278,7 @@ const fieldLabels: Record<string, string> = {
   rate: 'Stawka', description: 'Opis', costNetto: 'Koszt', newExpiryDate: 'Nowa data', password: 'Hasło',
   name: 'Nazwa', nip: 'NIP', address: 'Adres', paymentDays: 'Termin płatności', amount: 'Kwota', liters: 'Litry',
   date: 'Data', items: 'Pozycje', buyer: 'Nabywca', dueDate: 'Termin płatności', issueDate: 'Data wystawienia',
-  login: 'Login', role: 'Rola', company: 'Dane firmy', reminderEmails: 'Adresy e-mail', vehicleId: 'Pojazd',
+  login: 'Login', role: 'Rola', code: 'Kod', current: 'Obecne hasło', company: 'Dane firmy', reminderEmails: 'Adresy e-mail', vehicleId: 'Pojazd',
 };
 
 /** Human-readable first validation error. */

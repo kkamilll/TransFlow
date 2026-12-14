@@ -1,11 +1,16 @@
 import type { ClientData, DatabaseData, PublicUser, User } from '@/types/fleet';
 import type { Session } from './session';
 
-export const publicUser = ({ passwordHash: _h, tokenVersion: _v, ...u }: User): PublicUser => {
+export const publicUser = ({ passwordHash: _h, tokenVersion: _v, totpSecret, totpLastStep: _s, ...u }: User): PublicUser => {
   void _h;
   void _v;
-  return u;
+  void _s;
+  return { ...u, twoFactor: !!totpSecret };
 };
+
+/** Whether the logged-in account has two-step login on (admin's lives in meta). */
+export const hasTwoFactor = (db: DatabaseData, id: string) =>
+  id === 'admin' ? !!db.meta.adminTotp && process.env.ADMIN_2FA_RESET !== 'true' : !!db.users.find((u) => u.id === id)?.totpSecret;
 
 const features = () => ({ email: !!process.env.SMTP_HOST, gps: (process.env.GPS_TOKEN?.length ?? 0) >= 24, backup: process.env.BACKUP !== 'off' });
 
@@ -16,7 +21,7 @@ const features = () => ({ email: !!process.env.SMTP_HOST, gps: (process.env.GPS_
  * - driver: only own orders (without rates), own vehicle(s) and own reports
  */
 export function visibleData(db: DatabaseData, user: Session): ClientData {
-  const me = { id: user.id, name: user.name, role: user.role, driverId: user.driverId };
+  const me = { id: user.id, name: user.name, role: user.role, driverId: user.driverId, twoFactor: hasTwoFactor(db, user.id) };
   const { users, meta, ...rest } = db;
 
   if (user.role === 'owner') {

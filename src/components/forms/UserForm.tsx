@@ -21,6 +21,7 @@ export function UserForm({ user, data, onClose, onSaved }: FormProps & { user?: 
     driverId: user?.driverId ?? '',
     active: user?.active ?? true,
     password: '',
+    resetTwoFactor: false,
   });
   const isSelf = user?.id === data.me.id;
 
@@ -60,6 +61,12 @@ export function UserForm({ user, data, onClose, onSaved }: FormProps & { user?: 
           <Field label={user ? 'Nowe hasło (puste = bez zmian)' : 'Hasło * (min. 10 znaków)'} className="sm:col-span-2">
             <Input type="password" autoComplete="new-password" value={u.password} onChange={set('password')} />
           </Field>
+          {user?.twoFactor && !isSelf && (
+            <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-2">
+              <input type="checkbox" checked={u.resetTwoFactor} onChange={(e) => setValues((x) => ({ ...x, resetTwoFactor: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-brand-500" />
+              <span>Wyłącz logowanie dwuetapowe <span className="block text-xs text-slate-500">np. gdy pracownik zgubił telefon — włączy je ponownie w „Moje konto”</span></span>
+            </label>
+          )}
           {!isSelf && (
             <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
               <input type="checkbox" checked={u.active} onChange={(e) => setValues((x) => ({ ...x, active: e.target.checked }))} className="h-4 w-4 accent-brand-500" />

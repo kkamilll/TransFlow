@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Loader2, LogOut, MapPin, Moon, Navigation, Package, Play, Sun, Truck } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Play, Sun, Truck } from 'lucide-react';
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { ModalState } from '../types';
 import { extractAllDeadlines, formatDate } from '@/lib/date-utils';
@@ -137,6 +137,7 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
         </div>
         <div className="flex gap-1">
           <button onClick={toggleTheme} aria-label="Zmień motyw" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10">{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</button>
+          <button onClick={() => open({ kind: 'account' })} aria-label="Moje konto" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><UserCog className="h-5 w-5" /></button>
           <button onClick={onLogout} aria-label="Wyloguj" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><LogOut className="h-5 w-5" /></button>
         </div>
       </header>

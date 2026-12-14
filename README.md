@@ -11,6 +11,7 @@ System TMS dla małej i średniej firmy transportowej. Flota, kierowcy, zlecenia
 - **Finanse:** koszty paliwa i opłat, spalanie, marża zlecenia, faktury VAT do druku i PDF, płatności
 - **Klienci:** baza kontrahentów z obrotami i należnościami
 - **Role:** właściciel, dyspozytor, kierowca; kierowca ma panel na telefon (statusy, zdjęcie CMR, zgłaszanie usterek)
+- **Konto:** logowanie dwuetapowe (kod z aplikacji w telefonie), zmiana własnego hasła
 - **Automatyzacje:** codzienne przypomnienia e-mail, codzienna kopia zapasowa i jej pobieranie, integracja GPS (`POST /api/gps`)
 - **PWA:** instalacja na telefonie, tryb jasny i ciemny, wyszukiwarka globalna (Ctrl+K)
 
@@ -23,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Otwórz http://localhost:3000 i zaloguj się jako `admin` / `admin`. Tryb deweloperski startuje z danymi demonstracyjnymi.
+Otwórz http://localhost:3000 i zaloguj się jako `admin` / `admin` (albo hasłem z `.env`, jeśli go masz). Tryb deweloperski startuje z danymi demonstracyjnymi i jest dostępny tylko z tego komputera; do testów z telefonu w tej samej sieci użyj `npm run dev:lan`.
 
 Wersja produkcyjna na własnym komputerze:
 
@@ -59,7 +60,7 @@ Wszystkie opcje (SMTP, GPS, mapy, kopie) opisuje [`.env.example`](.env.example).
 
 ## Bezpieczeństwo
 
-- Osobne konta z rolami, hasła haszowane scryptem
+- Osobne konta z rolami, hasła haszowane scryptem, opcjonalne logowanie dwuetapowe (TOTP)
 - Podpisana sesja (HttpOnly, Secure przy HTTPS), unieważniana po zmianie hasła lub uprawnień
 - Limit prób logowania, ochrona CSRF, walidacja wszystkich danych po stronie serwera
 - Typ wgrywanych plików sprawdzany po zawartości

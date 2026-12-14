@@ -89,7 +89,7 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
               <li className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-slate-900">Administrator</div>
-                  <div className="text-xs text-slate-500">login: admin · hasło z pliku .env (konto awaryjne)</div>
+                  <div className="text-xs text-slate-500">login: admin · hasło z pliku .env (konto awaryjne){data.me.id === 'admin' && data.me.twoFactor && ' · 2FA'}</div>
                 </div>
                 <Badge tone="blue">{roleLabel.owner}</Badge>
               </li>
@@ -99,6 +99,7 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
                     <div className="truncate text-sm font-medium text-slate-900">{u.name}</div>
                     <div className="truncate text-xs text-slate-500">
                       login: {u.login}
+                      {u.twoFactor && ' · 2FA'}
                       {u.driverId && ` · ${data.drivers.find((d) => d.id === u.driverId)?.lastName ?? 'brak kierowcy'}`}
                     </div>
                   </div>

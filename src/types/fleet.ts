@@ -264,12 +264,18 @@ export interface PublicUser {
   driverId?: string;
   active: boolean;
   createdAt: string;
+  /** two-step login (authenticator app) is on */
+  twoFactor?: boolean;
 }
 
-export interface User extends PublicUser {
+export interface User extends Omit<PublicUser, 'twoFactor'> {
   passwordHash: string;
   /** bumped on password change / deactivation → invalidates sessions */
   tokenVersion: number;
+  /** base32 TOTP secret when two-step login is on */
+  totpSecret?: string;
+  /** last accepted TOTP time step — a code cannot be reused */
+  totpLastStep?: number;
 }
 
 export interface CompanySettings {
@@ -300,13 +306,13 @@ export interface DatabaseData {
   issues: Issue[];
   users: User[];
   settings: Settings;
-  meta: { lastReminder?: string; lastBackup?: string };
+  meta: { lastReminder?: string; lastBackup?: string; adminTotp?: { secret: string; lastStep?: number } };
 }
 
 /** What the browser receives: users without secrets, current session info. */
 export interface ClientData extends Omit<DatabaseData, 'users' | 'meta'> {
   users: PublicUser[];
-  me: { id: string; name: string; role: Role; driverId?: string };
+  me: { id: string; name: string; role: Role; driverId?: string; twoFactor?: boolean };
   features: { email: boolean; gps: boolean; backup: boolean; lastBackup?: string; lastReminder?: string };
 }
 
