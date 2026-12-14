@@ -1,0 +1,9 @@
+# HTTPS z automatycznym certyfikatem Let's Encrypt dla domeny z DOMAIN (.env).
+# Caddy przekazuje Host i X-Forwarded-For — tego wymaga ochrona CSRF i limit logowań.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+	request_body {
+		max_size 11MB
+	}
+}

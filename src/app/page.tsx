@@ -1,69 +1,199 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import type { ClientData } from '@/types/fleet';
+import { extractAllDeadlines } from '@/lib/date-utils';
+import { api, today } from '@/lib/labels';
+import { Navbar, tabsFor, type ActiveTab } from '@/components/Navbar';
+import type { ModalState, Resource } from '@/components/types';
+import { DashboardView } from '@/components/views/DashboardView';
+import { FleetView } from '@/components/views/FleetView';
+import { DriversView } from '@/components/views/DriversView';
+import { OrdersView } from '@/components/views/OrdersView';
+import { DeadlinesView } from '@/components/views/DeadlinesView';
+import { ServicesView } from '@/components/views/ServicesView';
+import { VehicleForm } from '@/components/forms/VehicleForm';
+import { TrailerForm } from '@/components/forms/TrailerForm';
+import { DriverForm } from '@/components/forms/DriverForm';
+import { OrderForm } from '@/components/forms/OrderForm';
+import { ServiceForm } from '@/components/forms/ServiceForm';
+import { RenewForm } from '@/components/forms/RenewForm';
+import { Toaster, toast } from '@/components/Toaster';
+import { VehicleDetail } from '@/components/VehicleDetail';
+import { GlobalSearch } from '@/components/GlobalSearch';
+import { ClientsView } from '@/components/views/ClientsView';
+import { InvoicesView } from '@/components/views/InvoicesView';
+import { CostsView } from '@/components/views/CostsView';
+import { SettingsView } from '@/components/views/SettingsView';
+import { DriverPanel } from '@/components/views/DriverPanel';
+import { ClientForm } from '@/components/forms/ClientForm';
+import { CostForm } from '@/components/forms/CostForm';
+import { InvoiceForm } from '@/components/forms/InvoiceForm';
+import { IssueForm } from '@/components/forms/IssueForm';
+import { UserForm } from '@/components/forms/UserForm';
+
+const loadData = () => api<ClientData>('/api/data');
+
+const empty: ClientData = {
+  vehicles: [], trailers: [], drivers: [], services: [], orders: [], clients: [], costs: [], invoices: [], issues: [], users: [],
+  settings: { company: { name: '', nip: '', address: '', bankAccount: '', email: '', phone: '', invoicePlace: '' }, reminderEmails: [] },
+  me: { id: '', name: '', role: 'driver' },
+  features: { email: false, gps: false, backup: false },
+};
+
+export default function HomePage() {
+  const [data, setData] = useState<ClientData | null>(null);
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState<ActiveTab>('dashboard');
+  const [modal, setModal] = useState<ModalState>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Ctrl/⌘ + K opens global search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const refresh = useCallback(() => {
+    loadData().then(
+      (json) => {
+        setData(json);
+        setError('');
+      },
+      () => setError('Nie udało się wczytać danych. Odśwież stronę.'),
+    );
+  }, []);
+
+  useEffect(refresh, [refresh]);
+
+  const db = data ?? empty;
+  const deadlines = useMemo(() => extractAllDeadlines(db.vehicles, db.trailers, db.drivers), [db]);
+  const urgentCount = deadlines.filter((d) => d.status === 'expired' || d.status === 'critical').length;
+  const isOwner = db.me.role === 'owner';
+  const openIssues = db.issues.filter((i) => i.status === 'open').length;
+  const todayIso = today();
+  const overdueInvoices = db.invoices.filter((i) => !i.paidAt && i.dueDate < todayIso).length;
+
+  const remove = async (resource: Resource, id: string, name: string): Promise<boolean> => {
+    if (!confirm(`Usunąć ${name}?`)) return false;
+    let ok = false;
+    try {
+      await api(`/api/${resource}?id=${encodeURIComponent(id)}`, 'DELETE');
+      toast('Usunięto');
+      ok = true;
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+    refresh();
+    return ok;
+  };
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `translogix_${today()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const close = useCallback(() => setModal(null), []);
+  const saved = () => {
+    setModal(null);
+    toast('Zapisano zmiany');
+    refresh();
+  };
+
+  const logout = async () => {
+    await api('/api/auth/logout', 'POST').catch(() => {});
+    window.location.replace('/login');
+  };
+
+  if (!data && !error) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-ink-900">
+        <Loader2 className="h-7 w-7 animate-spin text-brand-500" />
+      </div>
+    );
+  }
+
+  const viewProps = { data: db, open: setModal, remove };
+
+  if (db.me.role === 'driver') {
+    return (
+      <>
+        <DriverPanel data={db} open={setModal} onChanged={refresh} onLogout={logout} />
+        {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+        <Toaster />
+      </>
+    );
+  }
+
+  const current: ActiveTab = tabsFor(isOwner).includes(tab) ? tab : 'dashboard';
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <div className="min-h-dvh lg:flex">
+      <Navbar
+        activeTab={current}
+        setActiveTab={setTab}
+        urgentCount={urgentCount + overdueInvoices}
+        badges={{ deadlines: urgentCount, invoices: overdueInvoices, fleet: openIssues }}
+        isOwner={isOwner}
+        userName={db.me.name}
+        onExportData={exportData}
+        onLogout={logout}
+        onSearch={() => setSearchOpen(true)}
+      />
+
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <div className="mx-auto max-w-7xl">
+          {error && <p className="mb-6 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+
+          {current === 'dashboard' && <DashboardView {...viewProps} deadlines={deadlines} navigate={setTab} onChanged={refresh} />}
+          {current === 'fleet' && <FleetView {...viewProps} />}
+          {current === 'drivers' && <DriversView {...viewProps} />}
+          {current === 'orders' && <OrdersView {...viewProps} onChanged={refresh} />}
+          {current === 'clients' && <ClientsView {...viewProps} />}
+          {current === 'invoices' && <InvoicesView {...viewProps} onChanged={refresh} />}
+          {current === 'costs' && <CostsView {...viewProps} />}
+          {current === 'deadlines' && <DeadlinesView deadlines={deadlines} open={setModal} />}
+          {current === 'services' && <ServicesView {...viewProps} />}
+          {current === 'settings' && <SettingsView {...viewProps} onChanged={refresh} />}
         </div>
       </main>
+
+      {modal?.kind === 'vehicle' && <VehicleForm vehicle={modal.item} data={db} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'trailer' && <TrailerForm trailer={modal.item} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'driver' && <DriverForm driver={modal.item} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'order' && <OrderForm order={modal.item} data={db} open={setModal} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'service' && <ServiceForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'vehicleDetail' && (
+        <VehicleDetail
+          vehicle={db.vehicles.find((v) => v.id === modal.item.id) ?? modal.item}
+          data={db}
+          open={setModal}
+          onClose={close}
+          onDelete={async () => {
+            if (await remove('vehicles', modal.item.id, `pojazd ${modal.item.registration}`)) close();
+          }}
+        />
+      )}
+      {modal?.kind === 'cost' && <CostForm data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'client' && <ClientForm client={modal.item} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'invoice' && <InvoiceForm data={db} order={modal.order} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'user' && <UserForm user={modal.item} data={db} onClose={close} onSaved={saved} />}
+      {searchOpen && <GlobalSearch data={db} open={setModal} onClose={() => setSearchOpen(false)} />}
+      <Toaster />
+      {modal?.kind === 'renew' && <RenewForm item={modal.item} onClose={close} onSaved={saved} />}
     </div>
   );
 }

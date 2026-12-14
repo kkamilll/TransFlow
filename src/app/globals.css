@@ -1,26 +1,124 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-ink-800: #1e2433;
+  --color-ink-900: #141824;
+  --color-ink-950: #0d1018;
+  /* fixed sidebar text colors (do not change with theme) */
+  --color-side-300: #cbd5e1;
+  --color-side-400: #94a3b8;
+  --color-side-500: #64748b;
+  /* semantic surfaces */
+  --color-surface: #ffffff;
+  --color-canvas: #f4f5f8;
+  --color-primary: #141824;
+  --color-primary-hover: #1e2433;
+  /* chart series (validated: light & dark) */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Dark theme: same utilities, re-stepped values. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #151a24;
+  --color-canvas: #0e121a;
+  --color-primary: #ea580c;
+  --color-primary-hover: #f97316;
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+
+  --color-slate-50: #1a2030;
+  --color-slate-100: #212838;
+  --color-slate-200: #2a3243;
+  --color-slate-300: #3b4558;
+  --color-slate-400: #7d8799;
+  --color-slate-500: #98a2b3;
+  --color-slate-600: #b4bccb;
+  --color-slate-700: #cbd2dd;
+  --color-slate-800: #dde2ea;
+  --color-slate-900: #eef1f6;
+
+  --color-emerald-50: #0f2a22;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-sky-50: #0c2537;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-amber-50: #2d2210;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-rose-50: #2f1519;
+  --color-rose-200: #5b2230;
+  --color-rose-300: #7f2d3d;
+  --color-rose-600: #fb7185;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-slate-900);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * {
+    border-color: var(--color-slate-200);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
+
+.animate-in {
+  animation: fade-in 0.18s ease-out;
+}
+
+/* ---------- Map ---------- */
+.leaflet-container {
+  font: inherit;
+  background: var(--color-slate-100);
+}
+.map-tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.4); }
+.map-route { cursor: pointer; stroke-linecap: round; stroke-linejoin: round; }
+.map-route-active { stroke: var(--color-series-1); }
+.map-route-planned { stroke: var(--color-slate-500); }
+.map-route-selected { stroke: var(--color-brand-500); }
+.map-casing { stroke: var(--color-surface); stroke-opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; }
+.map-dim { opacity: 0.25; }
+.map-truck-selected { transform: scale(1.2); }
+.map-stop-load { stroke: var(--color-slate-700); fill: var(--color-surface); fill-opacity: 1; }
+.map-stop-unload { stroke: var(--color-surface); fill: var(--color-slate-700); fill-opacity: 1; }
+.map-truck {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 9999px;
+  background: var(--color-brand-500); color: #fff;
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+.leaflet-tooltip {
+  background: var(--color-surface); color: var(--color-slate-900);
+  border: 1px solid var(--color-slate-200); border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+.leaflet-tooltip-top::before { border-top-color: var(--color-surface); }
+
+@page { size: A4; margin: 14mm; }

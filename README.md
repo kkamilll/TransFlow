@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TransLogix
 
-## Getting Started
+System TMS dla małej i średniej firmy transportowej. Flota, kierowcy, zlecenia, klienci, koszty, faktury i terminy w jednym panelu, na komputerze i telefonie.
 
-First, run the development server:
+## Funkcje
+
+- **Pulpit:** wskaźniki, mapa tras, przychody i koszty
+- **Flota:** karty pojazdów i naczep, zdjęcia, dokumenty, historia serwisu, wynik finansowy pojazdu
+- **Zlecenia:** automatyczna numeracja, trasa drogowa (km, czas, zł/km), statusy, eksport CSV
+- **Terminy:** przeglądy, polisy OC/AC/OCPD, tachograf, badania i uprawnienia kierowców, widok listy i kalendarza
+- **Finanse:** koszty paliwa i opłat, spalanie, marża zlecenia, faktury VAT do druku i PDF, płatności
+- **Klienci:** baza kontrahentów z obrotami i należnościami
+- **Role:** właściciel, dyspozytor, kierowca; kierowca ma panel na telefon (statusy, zdjęcie CMR, zgłaszanie usterek)
+- **Automatyzacje:** codzienne przypomnienia e-mail, codzienna kopia zapasowa i jej pobieranie, integracja GPS (`POST /api/gps`)
+- **PWA:** instalacja na telefonie, tryb jasny i ciemny, wyszukiwarka globalna (Ctrl+K)
+
+## Uruchomienie lokalne
+
+Wymagany Node.js 20+.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Otwórz http://localhost:3000 i zaloguj się jako `admin` / `admin`. Tryb deweloperski startuje z danymi demonstracyjnymi.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Wersja produkcyjna na własnym komputerze:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run setup     # tworzy .env z losowym hasłem admina i kluczem sesji (pokazuje hasło)
+npm run build
+npm start         # http://localhost:3000
+```
 
-## Learn More
+Dane trzymane są w katalogu `data/` (baza, wgrane pliki, kopie zapasowe).
 
-To learn more about Next.js, take a look at the following resources:
+## Wdrożenie na serwer
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Potrzebujesz serwera VPS z Dockerem, otwartymi portami 80 i 443 oraz domeny wskazującej na serwer.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+git clone https://github.com/kkamilll/TransFlow.git && cd TransFlow
+cp .env.example .env
+nano .env                   # DOMAIN, APP_PASSWORD (min. 10 znaków), SESSION_SECRET (min. 32 znaki)
+docker compose up -d --build
+```
 
-## Deploy on Vercel
+Caddy sam pobiera i odnawia certyfikat HTTPS. Hasło konta `admin` jest w `APP_PASSWORD`, a kolejne konta dodasz w **Ustawienia → Konta**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Zadanie | Polecenie |
+|---|---|
+| Aktualizacja | `git pull && docker compose up -d --build` |
+| Logi | `docker compose logs -f app` |
+| Kopia danych poza serwer | `docker compose cp app:/app/data ./kopia-$(date +%F)` |
+| Przywrócenie kopii | `docker compose stop app`, skopiuj plik na `/app/data/translogix_db.json`, `docker compose start app` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Wszystkie opcje (SMTP, GPS, mapy, kopie) opisuje [`.env.example`](.env.example). Hosting serverless (np. Vercel) nie jest obsługiwany, bo aplikacja potrzebuje trwałego dysku.
+
+## Bezpieczeństwo
+
+- Osobne konta z rolami, hasła haszowane scryptem
+- Podpisana sesja (HttpOnly, Secure przy HTTPS), unieważniana po zmianie hasła lub uprawnień
+- Limit prób logowania, ochrona CSRF, walidacja wszystkich danych po stronie serwera
+- Typ wgrywanych plików sprawdzany po zawartości
+- Nagłówki CSP, HSTS i X-Frame-Options
+- W produkcji aplikacja nie wystartuje bez silnego hasła i klucza sesji
+
+## Technologie
+
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Zod · Leaflet · Docker + Caddy

@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: .
+      args: # wartości wkompilowane w kod klienta (mapa) — z pliku .env
+        NEXT_PUBLIC_MAP_TILES_LIGHT: ${NEXT_PUBLIC_MAP_TILES_LIGHT:-}
+        NEXT_PUBLIC_MAP_TILES_DARK: ${NEXT_PUBLIC_MAP_TILES_DARK:-}
+        NEXT_PUBLIC_MAP_ATTRIBUTION: ${NEXT_PUBLIC_MAP_ATTRIBUTION:-}
+    restart: unless-stopped
+    expose:
+      - "3000" # tylko w sieci Dockera — z zewnątrz wyłącznie przez Caddy (HTTPS)
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /app/data
+      TZ: ${TZ:-Europe/Warsaw} # przypomnienia e-mail o 7:00 i kopie wg czasu lokalnego
+      TRUST_PROXY: "true" # aplikacja dostępna tylko przez reverse proxy
+    volumes:
+      - translogix-data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Ustaw DOMAIN w pliku .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  translogix-data:
+  caddy-data:
+  caddy-config:
