@@ -55,6 +55,7 @@ export const POST = route(async (req, me) => {
     case 'totp-enable': {
       if (isAdmin && process.env.ADMIN_2FA_RESET === 'true') fail(400, 'Najpierw usuń ADMIN_2FA_RESET z pliku .env');
       limited();
+      await checkCurrent(input.current);
       const step = verifyTotp(input.secret, input.code);
       if (step === null) fail(400, 'Nieprawidłowy kod — sprawdź godzinę w telefonie i spróbuj ponownie');
       await mutate((db) => {

@@ -29,6 +29,25 @@ export function detectType(buf: Buffer): { ext: Ext; mime: string } | null {
 
 export const mimeOf = (file: string) => TYPES[file.split('.').pop() as Ext]?.mime ?? 'application/octet-stream';
 
+const recentUploads = new Map<string, { userId: string; expiresAt: number }>();
+
+/** Remember who uploaded a file so its preview works before the parent record is saved. */
+export function rememberUpload(name: string, userId: string) {
+  const now = Date.now();
+  if (recentUploads.size > 2000) for (const [k, v] of recentUploads) if (v.expiresAt < now) recentUploads.delete(k);
+  recentUploads.set(name, { userId, expiresAt: now + 24 * 60 * 60 * 1000 });
+}
+
+export function isRecentUploadBy(name: string, userId: string): boolean {
+  const entry = recentUploads.get(name);
+  if (!entry) return false;
+  if (entry.expiresAt < Date.now()) {
+    recentUploads.delete(name);
+    return false;
+  }
+  return entry.userId === userId;
+}
+
 export async function storeFile(buf: Buffer, ext: Ext): Promise<string> {
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
   const name = `${randomUUID()}.${ext}`;

@@ -1,10 +1,20 @@
 import type { NextRequest } from 'next/server';
-import { mimeOf, readStoredFile } from '@/lib/server/files';
+import { getDatabase } from '@/lib/server/db';
+import { filesOf, isRecentUploadBy, mimeOf, readStoredFile, STORED_NAME } from '@/lib/server/files';
 import { fail, route } from '@/lib/server/http';
+import { visibleData } from '@/lib/server/visible';
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ name: string }> }) {
   const { name } = await ctx.params;
-  return route(async () => {
+  return route(async (_req, user) => {
+    if (!STORED_NAME.test(name)) fail(404, 'Plik nie istnieje');
+    if (user.role === 'driver' && !isRecentUploadBy(name, user.id)) {
+      const visible = visibleData(await getDatabase(), user);
+      const allowed = [visible.vehicles, visible.trailers, visible.drivers, visible.orders, visible.issues]
+        .flat()
+        .some((e) => filesOf(e).includes(name));
+      if (!allowed) fail(404, 'Plik nie istnieje');
+    }
     const buf = await readStoredFile(name);
     if (!buf) fail(404, 'Plik nie istnieje');
     const mime = mimeOf(name);

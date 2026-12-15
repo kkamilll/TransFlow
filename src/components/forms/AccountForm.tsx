@@ -36,11 +36,11 @@ export function AccountForm({ data, onClose, onSaved }: { data: ClientData; onCl
   const startSetup = tf.submit(async () => setSetup(await api<Setup>('/api/account', 'POST', { action: 'totp-setup' })));
   const enable = tf.submit(
     async (v) => {
-      await api('/api/account', 'POST', { action: 'totp-enable', secret: setup!.secret, code: v.code });
+      await api('/api/account', 'POST', { action: 'totp-enable', current: v.current, secret: setup!.secret, code: v.code });
       toast('Logowanie dwuetapowe włączone');
       onSaved();
     },
-    (v) => (v.code.length !== 6 ? 'Wpisz 6-cyfrowy kod z aplikacji.' : undefined),
+    (v) => (!v.current || v.code.length !== 6 ? 'Podaj hasło i 6-cyfrowy kod z aplikacji.' : undefined),
   );
   const disable = tf.submit(
     async (v) => {
@@ -85,11 +85,16 @@ export function AccountForm({ data, onClose, onSaved }: { data: ClientData; onCl
                   <code className="mt-1 block break-all rounded bg-slate-100 px-2 py-1.5 font-mono text-[13px] text-slate-900">{setup.secret.match(/.{1,4}/g)!.join(' ')}</code>
                 </div>
               </div>
-              <Field label="Kod z aplikacji">
-                <Input {...codeInput} autoFocus value={tf.values.code} onChange={(e) => tf.setValues((x) => ({ ...x, code: onlyDigits(e.target.value) }))} />
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Hasło">
+                  <Input type="password" autoComplete="current-password" value={tf.values.current} onChange={tf.set('current')} />
+                </Field>
+                <Field label="Kod z aplikacji">
+                  <Input {...codeInput} autoFocus value={tf.values.code} onChange={(e) => tf.setValues((x) => ({ ...x, code: onlyDigits(e.target.value) }))} />
+                </Field>
+              </div>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="secondary" onClick={() => setSetup(null)}>Anuluj</Button>
+                <Button type="button" variant="secondary" onClick={() => { setSetup(null); tf.setValues({ code: '', current: '' }); }}>Anuluj</Button>
                 <Button type="submit" disabled={tf.saving}>Potwierdź i włącz</Button>
               </div>
             </form>

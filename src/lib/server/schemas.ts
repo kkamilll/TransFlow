@@ -267,7 +267,7 @@ export const loginSchema = z.object({
 export const accountSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('password'), current: z.string().min(1, 'Pole wymagane').max(200), password: newPassword }),
   z.object({ action: z.literal('totp-setup') }),
-  z.object({ action: z.literal('totp-enable'), secret: z.string().regex(/^[A-Z2-7]{32}$/), code: totpCode }),
+  z.object({ action: z.literal('totp-enable'), current: z.string().min(1, 'Pole wymagane').max(200), secret: z.string().regex(/^[A-Z2-7]{32}$/), code: totpCode }),
   z.object({ action: z.literal('totp-disable'), current: z.string().min(1, 'Pole wymagane').max(200), code: totpCode }),
 ]);
 

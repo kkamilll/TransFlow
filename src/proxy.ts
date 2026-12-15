@@ -24,7 +24,8 @@ export function proxy(req: NextRequest) {
   // CSRF: state-changing requests must come from our own origin.
   if (isApi && !SAFE_METHODS.has(req.method)) {
     const origin = req.headers.get('origin');
-    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+    const forwardedHost = process.env.TRUST_PROXY === 'true' ? req.headers.get('x-forwarded-host')?.split(',')[0].trim() : null;
+    const host = forwardedHost || req.headers.get('host');
     if (!origin || !host || originHost(origin) !== host) {
       return NextResponse.json({ error: 'Niedozwolone źródło żądania' }, { status: 403 });
     }

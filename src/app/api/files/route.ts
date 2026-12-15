@@ -1,4 +1,4 @@
-import { detectType, MAX_FILE_BYTES, storeFile, sweepOrphans } from '@/lib/server/files';
+import { detectType, MAX_FILE_BYTES, rememberUpload, storeFile, sweepOrphans } from '@/lib/server/files';
 import { fail, nowIso, route } from '@/lib/server/http';
 
 /** Per-user upload cap — one account (e.g. a lost driver phone) can't fill the disk. */
@@ -35,6 +35,7 @@ export const POST = route(async (req, user) => {
   if (!type) fail(415, 'Dozwolone formaty: JPG, PNG, WebP, PDF');
 
   const stored = await storeFile(buf, type!.ext);
+  rememberUpload(stored, user.id);
   void sweepOrphans(); // occasional cleanup of abandoned uploads
   return {
     id: crypto.randomUUID(),
